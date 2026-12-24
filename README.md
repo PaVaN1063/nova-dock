@@ -62,7 +62,7 @@ Press **Win + Shift + D** to switch between Nova Dock and the Windows taskbar.
 
 ## Source code
 
-The source code for Nova Dock is private. This repository hosts the installer and the documentation.
+The source code for Nova Dock is private. This repository hosts the installer, the documentation and the website (in [`website`](website)).
 
 ---
 
