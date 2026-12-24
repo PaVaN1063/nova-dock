@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nova-dock.vercel.app"><b>nova-dock.vercel.app</b></a>
+  <a href="https://nova-dock-app.vercel.app"><b>nova-dock-app.vercel.app</b></a>
 </p>
 
 <p align="center">
