@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Nova Dock for Windows</title>
+<meta name="description" content="Nova Dock takes the place of the Windows taskbar with a floating dock. Your apps, music, notes, clipboard, battery and calendar open out of the dock itself. Free for Windows 10 and 11.">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="canonical" href="https://nova-dock.vercel.app/">
+<meta name="theme-color" content="#120A35">
+<meta property="og:type" content="website"><meta property="og:url" content="https://nova-dock.vercel.app/">
+<meta property="og:title" content="Nova Dock for Windows">
+<meta property="og:description" content="A floating dock that takes the place of your taskbar. Free for Windows 10 and 11.">
+<meta property="og:image" content="https://nova-dock.vercel.app/assets/social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Gabarito;font-weight:300 900;font-display:swap;src:url(/assets/gabarito.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(/assets/figtree.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#1B1147;--sky:#93DBFF;--water:#4FB8FF;--sit:#FFB547;--focus:#B3A7FF;--dusk:#FF9270;--plum:#5A1D63;--indigo:#2A1768;--night:#120A35;--a:#8B7BFF;--b:#3AD6FF;--ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-bottom:110px}
+body{margin:0;background:var(--night);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;margin:0;line-height:1.04;text-wrap:balance}h2{font-size:clamp(34px,5vw,56px);font-weight:700;letter-spacing:-.015em}h3{font-size:23px;font-weight:700;line-height:1.15}p{margin:0;max-width:62ch}a{color:inherit}
+section{position:relative}.w{width:min(1180px,100% - 40px);margin-inline:auto}.dark{color:#fff}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 26px;border-radius:27px;background:var(--ink);color:#fff;font-weight:700;font-size:18px;text-decoration:none}.dark .btn{background:#fff;color:var(--ink)}.btn.s{min-height:44px;font-size:16px;padding:0 20px}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:14px}.facts b{display:block;font-weight:700}.col2{grid-template-columns:1fr 1fr;gap:20px 36px}
+kbd{display:inline-grid;place-items:center;min-width:44px;height:44px;padding:0 13px 4px;border-radius:12px;background:#fff;color:var(--ink);box-shadow:inset 0 -4px 0 #cfc8f2;font:700 16px Figtree,sans-serif}
+code{font:600 .92em Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:520px){.col2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---------- the working dock, and the panels that rise out of each section ---------- */
+.dt{--bg:#000;--fg:#F5F5F7;--dim:#A5A5AF;--card:#ffffff17;--sel:#ffffff33;--line:#ffffff1f}
+#dock{position:fixed;z-index:30;inset:auto 0 0;height:0;font:13px/1.4 var(--ui);color:var(--fg)}
+.isl{position:absolute;bottom:14px;color:var(--fg);touch-action:none;transform-origin:50% 100%;transition:transform .32s cubic-bezier(.3,1.25,.5,1),left .45s cubic-bezier(.3,1.25,.5,1),bottom .35s}
+.isl::before{content:"";position:absolute;inset:0;border-radius:var(--r,26px);background:var(--bg);opacity:var(--op,1);box-shadow:0 0 0 1px var(--line),0 18px 44px #05021a66;transition:border-radius .3s,opacity .2s,box-shadow .2s}
+.isl.glow::before{box-shadow:0 0 0 3px var(--b),0 18px 50px #3ad6ff66}
+#L{left:var(--x,50%);transform:translateX(var(--tx,-50%)) translate(var(--dx,0px),var(--dy,0px)) scale(var(--sc,1))}#R{right:24px;transform-origin:100% 100%}
+.row{position:relative;display:flex;align-items:center;height:62px;padding:0 14px;transition:height .32s}
+#L .row{justify-content:center}#R .row{justify-content:flex-end;padding:0 12px}
+.app{position:relative;width:calc(var(--i,34px)*var(--s,1) + 16px);height:62px;flex:none;transition:width .18s ease-out}.app svg{position:absolute;left:50%;bottom:14px;width:var(--i,34px);height:var(--i,34px);transform:translateX(-50%) scale(var(--s,1));transform-origin:50% 100%;transition:transform .18s ease-out;overflow:visible}
+.app::after{content:"";position:absolute;bottom:5px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--dim);opacity:0;transition:width .25s,margin .25s,opacity .2s}.app.run::after{opacity:1}.app.act::after{width:16px;margin-left:-8px;background:linear-gradient(90deg,var(--a),var(--b))}
+.app.hop svg{animation:hop .7s}@keyframes hop{30%{translate:0 -20px}60%{translate:0 0}78%{translate:0 -7px}}
+.tl{height:38px;min-width:38px;padding:0 9px;border-radius:12px;display:grid;place-items:center;font-weight:600;font-size:14.5px;font-variant-numeric:tabular-nums;transition:background .2s}.tl:hover,.tl.on{background:#ffffff21}.lt .tl:hover,.lt .tl.on{background:#1b11471a}.tl svg{width:18px;height:18px;display:block;overflow:visible}.gear svg{transition:transform .45s}.gear:hover svg{transform:rotate(60deg)}
+#tools{display:flex;align-items:center;overflow:hidden;max-width:260px;transition:max-width .34s,opacity .25s}#tools::after{content:"";width:1px;height:24px;background:var(--line);margin:0 6px;flex:none}
+.rest #tools{max-width:0;opacity:0}.rest{--sc:.84}.rest #R{transform:scale(.84)}
+.pan{position:relative;overflow:hidden;width:0;height:0;transition:width .38s cubic-bezier(.3,1.2,.5,1),height .38s cubic-bezier(.3,1.2,.5,1)}.pan>div{position:absolute;bottom:0;left:0}
+#R .pan>div{left:auto;right:0}
+.notch .isl{bottom:0}.notch .isl::before{border-radius:22px 22px 0 0}.bar .isl{bottom:0}.bar .isl:not(.open)::before{opacity:0}.bar::before{content:"";position:fixed;inset:auto 0 0;height:62px;background:var(--bg);opacity:var(--op,1)}.bar .isl::before{border-radius:22px 22px 0 0}
+.notch .isl::after{content:"";position:absolute;bottom:0;left:-14px;right:-14px;height:14px;opacity:var(--op,1);pointer-events:none;background:radial-gradient(circle at 0 0,#0000 13.5px,var(--ear,#000) 14px) left/14px 14px no-repeat,radial-gradient(circle at 100% 0,#0000 13.5px,var(--ear,#000) 14px) right/14px 14px no-repeat}
+/* panel contents */
+.pg{padding:16px 16px 4px;display:grid;gap:10px;font:13px/1.4 var(--ui);color:var(--fg);text-align:left}.pg h4{margin:0;font:700 15px var(--ui)}.pg small{color:var(--dim);font-size:12.5px}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.ln{display:flex;align-items:center;gap:11px;min-height:34px;padding:0 9px;border-radius:10px;width:100%}.ln:is(button):hover{background:var(--card)}.ln svg{width:16px;flex:none}.ln span:last-child:not(:first-child){margin-left:auto;color:var(--dim)}.ln.red{color:#FF6B61}
+.cal{display:grid;grid-template-columns:auto 1fr;gap:20px}.cal strong{font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}.mo{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;gap:1px 0}.mo i{font-style:normal;color:var(--dim)}.mo span,.mo i{height:24px;line-height:24px}.mo .td{border-radius:12px;background:linear-gradient(90deg,var(--a),var(--b));color:#0b0b14;font-weight:700}
+.qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.qs button{height:72px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-content:center;justify-items:center;gap:6px;font-size:12px}.qs svg{width:20px}.qs [aria-pressed=true],.gr{background:linear-gradient(90deg,var(--a),var(--b))!important;color:#0b0b14;border-color:#0000}
+.rn{display:grid;grid-template-columns:76px 1fr 28px;gap:12px;align-items:center;min-height:34px}input[type=range]{width:100%;height:34px;accent-color:var(--b);margin:0}.rn output{text-align:right}
+.am{display:grid;grid-template-columns:1fr 1fr;gap:12px}.am .cd{align-content:start;display:grid;gap:10px}.hd{display:flex;align-items:center;gap:10px}.hd>svg{width:34px;height:34px;flex:none}.hd b{display:block;font-size:14.5px}
+.nt textarea{display:block;width:100%;height:120px;resize:none;border:0;background:none;color:inherit;font:13.5px/1.5 var(--ui);outline:0}
+.sg{display:flex;align-items:center;gap:14px}.art{width:58px;height:58px;border-radius:14px;background:conic-gradient(from 210deg,#FF8A5B,#FF3D7F,#8B3DFF,#FF8A5B);flex:none}.sg>div{flex:1}.pr{height:5px;border-radius:3px;background:var(--sel);margin-top:9px;overflow:hidden}.pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.ct{display:flex;gap:4px}
+.ty{display:grid;grid-template-columns:repeat(6,44px);gap:8px}.ty span{height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}.ty i{width:20px;height:20px;border-radius:6px}
+.ac{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ac button{height:70px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-content:center;justify-items:center;gap:6px;font-size:12.5px}.ac button:hover{background:var(--sel)}.ac svg{width:20px}
+/* a panel growing up from the bottom edge of its section */
+.up{background:#000;color:#F5F5F7;border-radius:30px 30px 0 0;position:relative;align-self:end;padding-bottom:10px;box-shadow:0 -18px 60px #0c063044}.up::before,.up::after{content:"";position:absolute;bottom:0;width:18px;height:18px;background:radial-gradient(circle at 0 0,#0000 17.5px,#000 18px)}.up::before{right:calc(100% - .5px)}.up::after{left:calc(100% - .5px);transform:scaleX(-1)}
+.up .pg{padding:22px 22px 14px}.up .br{display:flex;justify-content:center;gap:16px;padding:8px 0 14px}.up .br svg{width:42px;height:42px}
+@media(max-width:700px){#tools>:not(.k),#tools::after{display:none}#R{right:10px}#L{--i:29px!important}.row{padding:0 8px!important}.app{width:calc(var(--i)*var(--s,1) + 9px)}.tl{min-width:32px;padding:0 6px}.am{grid-template-columns:1fr}.cal{gap:12px}.cal strong{font-size:28px}.up .pg{padding:18px 14px 10px}.ty{grid-template-columns:repeat(5,44px)}}
+@media(max-width:700px){#R{transition:opacity .2s}#L.open~#R{opacity:0;pointer-events:none}}
+@media(max-width:380px){#L .app:nth-child(4){display:none}}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="ball" x2="1" y2="1"><stop stop-color="#3AD6FF"/><stop offset="1" stop-color="#8B7BFF"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#7FE7FF" stop-opacity=".75"/><stop offset=".45" stop-color="#8B7BFF" stop-opacity=".32"/><stop offset="1" stop-color="#8B7BFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="g1" x2="1" y2="1"><stop stop-color="#FF9A5C"/><stop offset="1" stop-color="#E8431F"/></linearGradient><linearGradient id="g2" x2="1" y2="1"><stop stop-color="#FFD75C"/><stop offset="1" stop-color="#F39A1E"/></linearGradient><linearGradient id="g3" x2="1" y2="1"><stop stop-color="#5FE0B5"/><stop offset="1" stop-color="#0F8F67"/></linearGradient><linearGradient id="g4" x2="1" y2="1"><stop stop-color="#5CC8FF"/><stop offset="1" stop-color="#2461E8"/></linearGradient><linearGradient id="g5" x2="1" y2="1"><stop stop-color="#A08BFF"/><stop offset="1" stop-color="#4A3FD6"/></linearGradient>
+<symbol id="a-web" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#g1)"/><g fill="none" stroke="#fff" stroke-width="3"><circle cx="24" cy="24" r="13"/><ellipse cx="24" cy="24" rx="5.5" ry="13"/><path d="M11 24h26"/></g></symbol>
+<symbol id="a-files" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#g2)"/><path d="M11 17a3 3 0 0 1 3-3h7l4 4h9a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3Z" fill="#fff"/></symbol>
+<symbol id="a-mail" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#g3)"/><rect x="10" y="14" width="28" height="21" rx="4" fill="#fff"/><path d="m12 17 12 10 12-10" fill="none" stroke="#0F8F67" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-photos" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#g4)"/><circle cx="32" cy="17" r="4" fill="#fff"/><path d="m9 35 10-14 7 9 4-5 9 10Z" fill="#fff"/></symbol>
+<symbol id="a-code" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#g5)"/><path d="m18 16-8 8 8 8M30 16l8 8-8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="logo" viewBox="0 0 512 512"><defs><linearGradient id="lb" x2="1" y2="1"><stop stop-color="#3A20A0"/><stop offset="1" stop-color="#120A35"/></linearGradient><clipPath id="lc"><rect width="512" height="512" rx="116"/></clipPath></defs><g clip-path="url(#lc)"><rect width="512" height="512" fill="url(#lb)"/><circle cx="256" cy="250" r="230" fill="url(#halo)"/><path d="M30 520V350c0-38 24-60 62-60h328c38 0 62 22 62 60v170Z" fill="#05030F" stroke="#8B7BFF" stroke-opacity=".7" stroke-width="6"/><rect x="84" y="342" width="76" height="76" rx="23" fill="#4FB8FF"/><rect x="352" y="342" width="76" height="76" rx="23" fill="#FF5C8A"/><circle cx="256" cy="262" r="104" fill="url(#ball)"/><ellipse cx="222" cy="222" rx="32" ry="19" transform="rotate(-38 222 222)" fill="#fff" fill-opacity=".6"/><rect x="216" y="412" width="80" height="18" rx="9" fill="#fff"/></g></symbol>
+</defs></svg>
+
+<div id="dock" class="dt" role="region" aria-label="Nova Dock, working demo"><div class="isl" id="L"><div class="pan"><div></div></div><div class="row" id="apps"></div></div><div class="isl" id="R"><div class="pan"><div></div></div><div class="row" id="side"></div></div></div>
+
+<style>
+#top{min-height:min(100svh,940px);overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#0C0628,#2A1768 70%,#5A2B86)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:72px;position:relative;z-index:3}.nav a{text-decoration:none;font-weight:600}.nav div{display:flex;gap:22px}.brand{font:700 21px Gabarito,Figtree,sans-serif;display:flex;gap:11px;align-items:center}.brand svg{width:34px;height:34px}
+.hero{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:20px 0 210px}.hero h1{font-size:clamp(46px,6.9vw,92px);font-weight:800;letter-spacing:-.03em;line-height:.94;max-width:7.5em}.hero p{font-size:20px;line-height:1.45;max-width:31em}.hero .meta{font-size:16px;color:#DCD6FF}
+.hill{overflow:visible;position:absolute;inset:auto 0 -1px;width:100%;height:44%}
+.sun{position:absolute;z-index:1;width:min(43vw,600px);aspect-ratio:1;right:max(4vw,calc(50% - 600px));bottom:9%;transform:translateY(calc(var(--p,0)*-160px));overflow:visible}
+@media(min-width:821px){.hero p{max-width:min(29em,48%)}.hero h1{max-width:min(7.5em,62%)}}
+@media(max-width:820px){.hero{justify-content:flex-start;padding:34px 0 min(100vw,520px)}.hill{height:30%}.sun{width:min(68vw,400px);right:50%;translate:50% 0;bottom:12%}.nav div a:not(:last-child){display:none}}
+</style>
+<section id="top" class="dark"><nav class="nav w" aria-label="Main"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg><span>Nova Dock</span></a><div><a href="#menus">Features</a><a href="#yours">Make it yours</a><a href="#install">Install</a><a href="#get">Download</a></div></nav>
+<svg class="hill" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 210C240 60 420 90 640 180S1080 190 1440 60V420H0Z" fill="#6A2F7E"/></svg>
+<svg class="sun" viewBox="0 0 600 600" role="img" aria-label="The glowing Nova Dock ball rising over the hills"><circle cx="300" cy="300" r="480" fill="url(#halo)"/><circle cx="300" cy="300" r="196" fill="url(#ball)"/><ellipse cx="234" cy="222" rx="60" ry="35" transform="rotate(-38 234 222)" fill="#fff" fill-opacity=".6"/></svg>
+<svg class="hill" style="z-index:2" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 320Q330 180 720 310T1440 270V420H0Z" fill="#3D1D74"/><path d="M0 385Q420 290 860 370T1440 350V420H0Z" fill="#1B1147"/></svg>
+<div class="hero w"><h1>Your taskbar just learned to float</h1>
+<p>Nova Dock takes the place of the Windows taskbar. Your apps sit on one side, your tools on the other, and every menu opens out of the dock itself.</p>
+<div><a class="btn" href="/download">Download for Windows</a></div>
+<p class="meta">Free. Version 1.1.1 for Windows 10 and 11, about 63 MB.<br><b>The dock at the bottom of this page works.</b> Click the clock, right-click an app or pull it sideways.</p></div></section>
+
+<style>
+#menus{background:var(--ink);padding:92px 0 0}.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:40px 84px}.side .txt{padding-bottom:96px;display:grid;gap:22px;align-content:start}
+.go{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:40px 0 84px}.go button{background:#ffffff14;border-radius:20px;padding:20px;display:grid;gap:14px;align-content:start;transition:background .2s}.go button:hover{background:#ffffff26}.go svg{width:26px;height:26px}.go b{display:block;font:700 20px/1.15 Gabarito,Figtree,sans-serif}.go span span{font-size:15px;color:#CFC8F2}
+@media(max-width:900px){.side{grid-template-columns:1fr}.side .txt{padding-bottom:10px}.go{grid-template-columns:1fr 1fr}}@media(max-width:460px){.go{gap:10px}.go button{padding:16px 14px}}
+</style>
+<section id="menus" class="dark"><div class="w"><h2>Every menu opens out of the dock</h2><p style="margin-top:16px">No pop-ups scattered around the corner of your screen. Pick one and watch the dock below.</p><div class="go" id="go"></div>
+<div class="side"><div class="txt"><h3 style="font-size:34px">Right-click an app and see all of it</h3><p>Its open windows, how much memory it's using, and the things you'd do next, in one place.</p><ul class="facts col2"><li><b>Its own logo</b>Every app keeps its real logo, lined up to the same size as its neighbours.</li><li><b>Window previews</b>Point at a running app to see its windows live.</li><li><b>Stacks</b>Drop one app on another to group them, then open them together.</li><li><b>Folders</b>Keep Downloads on the dock and open your latest files from there.</li></ul></div><div class="up dt" data-p="app"></div></div></div></section>
+
+<style>
+#files{background:var(--plum);padding:96px 0 0;overflow:hidden}.fl{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}.fl button{width:132px;background:#fff;color:var(--ink);border-radius:18px;padding:12px;display:grid;gap:9px;font-weight:700;font-size:15px;line-height:1.2;touch-action:none;cursor:grab;transition:rotate .2s,box-shadow .2s;position:relative}.fl button:hover{rotate:-2deg;box-shadow:0 14px 30px #0006}.fl button.dr{z-index:40;cursor:grabbing;transition:none;box-shadow:0 20px 44px #0008}.fl i{height:78px;border-radius:10px;display:grid;place-items:center;font:800 19px Gabarito,sans-serif;color:#fff}
+</style>
+<section id="files" class="dark"><div class="w side"><div class="txt"><h2>Drop a file, pick what happens</h2><p>Drag one of these onto the dock below, just like you would on your desktop. No mouse? Tap a file and it drops itself.</p>
+<div class="fl" id="fl"><button data-f="beach.jpg" data-k="img"><i style="background:linear-gradient(#93DBFF 55%,#FFB547 55%)"></i>beach.jpg</button><button data-f="invoice.docx" data-k="doc"><i style="background:#2461E8">DOC</i>invoice.docx</button><button data-f="Project" data-k="dir"><i style="background:#F39A1E"><svg width="46" viewBox="8 10 32 28"><path d="M11 17a3 3 0 0 1 3-3h7l4 4h9a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3Z" fill="#fff"/></svg></i>Project folder</button></div>
+<ul class="facts col2"><li><b>Pictures to PDF</b>Turn one picture or a whole pile into a single PDF.</li><li><b>Smaller pictures</b>Compress a copy and keep the original.</li><li><b>Zip, move or copy the path</b>Works for any file or folder.</li><li><b>You choose where</b>New files land next to the original, or in a folder you pick.</li></ul></div><div class="up dt" data-p="drop"></div></div></section>
+
+<style>
+#half{display:grid;grid-template-columns:1fr 1fr}#half>div{padding:84px 48px 0 max(20px,calc((100vw - 1180px)/2));display:grid;gap:20px;align-content:start;grid-template-rows:auto auto auto 1fr}#half>div+div{padding:84px max(20px,calc((100vw - 1180px)/2)) 0 48px}#half h2{font-size:clamp(32px,3.8vw,46px)}#half .up{margin-top:26px;width:min(430px,calc(100% - 36px));justify-self:center}
+@media(max-width:900px){#half{grid-template-columns:1fr}#half>div,#half>div+div{padding:72px 20px 0}}
+</style>
+<section id="half"><div style="background:var(--dusk)"><h2>The clock knows the month</h2><p>Click the time for a calendar, and flip through the months without opening an app. Use 12 or 24 hours, with seconds if you like.</p><div><button class="btn s" data-o="cal">Open the calendar</button></div><div class="up dt" data-p="cal"></div></div>
+<div style="background:var(--sit)"><h2>Sound, light and Wi-Fi together</h2><p>Volume, brightness, Wi-Fi and Bluetooth open from one button. Beside it, a battery ring fills as you charge and turns red at 20%.</p><div><button class="btn s" data-o="quick">Open quick settings</button></div><div class="up dt" data-p="quick"></div></div></section>
+
+<style>
+#swell{background:var(--focus);padding:92px 0 96px;text-align:center}#swell .w{display:grid;justify-items:center;gap:18px}#big{display:flex;align-items:flex-end;justify-content:center;height:clamp(150px,25vw,310px);width:100%;touch-action:pan-y;margin:20px 0 6px}@media(max-width:700px){#big svg:nth-child(n+6){display:none}#big{--w:13vw}}#big svg{width:calc(var(--w,clamp(48px,9.5vw,112px))*var(--s,1));height:calc(var(--w,clamp(48px,9.5vw,112px))*var(--s,1));margin:0 clamp(4px,.9vw,12px);transition:width .16s ease-out,height .16s ease-out;flex:none}
+.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;text-align:left;margin-top:26px}@media(max-width:700px){.three{grid-template-columns:1fr;gap:16px}}.lab{display:grid;grid-template-columns:auto minmax(120px,260px) 48px;gap:14px;align-items:center;font-weight:700}
+</style>
+<section id="swell"><div class="w"><h2>Point, and they rise to meet you</h2><p>Run your pointer or finger along the row. The dock at the bottom does the same.</p><div id="big" aria-hidden="true"></div><label class="lab">Icon growth<input type="range" id="mag" min="0" max="80" step="5" value="45"><output id="mago">45%</output></label>
+<ul class="facts three"><li><b>Calm, Smooth or Lively</b>Three ways for the dock to move. If animations are off in Windows, they're off here too.</li><li><b>Smaller when you're busy</b>Move away and the dock shrinks to the battery, the clock and the settings button.</li><li><b>Put it where you want</b>Pull the dock up and let go. It lands where you dropped it.</li></ul></div></section>
+
+<style>
+#yours{background:var(--water);padding:92px 0 96px}.shp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:38px 0 44px}.shp button{background:#fff;border-radius:24px;padding:10px;text-align:center;font:700 20px Gabarito,sans-serif;display:grid;gap:12px;padding-bottom:16px}.shp [aria-pressed=true]{box-shadow:0 0 0 5px var(--ink)}.shp svg{width:100%;border-radius:16px;display:block}
+#yours .g{display:grid;grid-template-columns:7fr 5fr;gap:40px 72px}.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;margin-top:14px}.sw button{display:grid;justify-items:center;gap:7px;font-size:15px;padding:6px 0}.sw i{width:48px;height:48px;border-radius:50%;border:2px solid #1b114740}.sw [aria-pressed=true] i{box-shadow:0 0 0 3px var(--water),0 0 0 6px var(--ink)}#acc{grid-template-columns:repeat(6,minmax(0,1fr))}
+.seg{display:flex;background:#1b114722;border-radius:16px;padding:4px;margin-top:12px}.seg button{flex:1;min-height:44px;border-radius:13px;text-align:center;font-weight:700}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+@media(max-width:820px){#yours .g{grid-template-columns:1fr}}@media(max-width:560px){.shp{gap:8px}.shp button{font-size:15px;border-radius:18px;padding:6px 6px 12px}#acc{grid-template-columns:repeat(3,1fr)}}
+</style>
+<section id="yours"><div class="w"><h2>Three shapes, ten colours, one dock</h2><p style="margin-top:16px">These controls change the dock on this page. The same ones are in the app, with a live preview.</p><div class="shp" id="shp"></div>
+<div class="g"><div><h3>Dock colour</h3><div class="sw" id="bgs"></div><h3 style="margin-top:30px">Accent colour</h3><div class="sw" id="acc"></div></div><div><h3>Icon size</h3><div class="seg" id="siz"></div><h3 style="margin-top:28px">Position</h3><div class="seg" id="pos"></div><h3 style="margin-top:28px">Opacity</h3><label class="lab" style="grid-template-columns:1fr 52px"><input type="range" id="opa" min="40" max="100" step="5" value="100" aria-label="Dock opacity"><output id="opo">100%</output></label></div></div></div></section>
+
+<style>
+.day{background:#fff}#quiet{padding:92px 0 40px}.half{display:grid;grid-template-columns:1fr 1fr;gap:56px 72px}.half h2{font-size:clamp(32px,4vw,46px);margin-bottom:26px}@media(max-width:820px){.half{grid-template-columns:1fr}}
+.ks{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;background:var(--sky);border-radius:26px;padding:26px 30px;margin-top:56px}.ks>span{display:flex;gap:7px}.ks p{flex:1 1 300px}
+#settings{padding:70px 0}.sets{columns:3 300px;column-gap:44px;margin-top:40px}.sets>div{break-inside:avoid;margin-bottom:34px}.sets h3{padding-bottom:9px;border-bottom:3px solid var(--c)}.sets dl{margin:0}.rw{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #1b114722;font-size:16px;line-height:1.35}.sets dt{flex:1}.sets dd{margin:0;color:#5B4F94;text-align:right;max-width:58%}
+#install{padding:56px 0 96px}.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:22px}.steps li{counter-increment:s;padding-left:58px;position:relative}.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;font:700 19px/38px Gabarito,sans-serif;text-align:center}.steps b,.faq b{display:block;font:700 20px/1.3 Gabarito,Figtree,sans-serif}.faq{display:grid;gap:22px;align-content:start}.new{margin:0;padding-left:20px;display:grid;gap:9px}
+</style>
+<div class="day"><section id="quiet"><div class="w"><div class="half"><div><h2>Your Windows taskbar is safe</h2><ul class="facts"><li><b>It's only hidden</b>Nova Dock doesn't change Windows files. The taskbar comes back when you quit or uninstall.</li><li><b>You decide on day one</b>The first time you open it, choose Yes, or Ask me later and nothing changes.</li><li><b>Out of the way in full screen</b>The dock hides for games, videos and slides.</li></ul></div><div><h2>Your things stay on your PC</h2><ul class="facts"><li><b>No account and no ads</b>There's nothing to sign in to.</li><li><b>Clipboard history forgets</b>It's kept only while Nova Dock is running, and it skips what your password manager marks as private.</li><li><b>One small folder</b>Settings and notes are saved in <code>%APPDATA%\NovaDock</code>.</li></ul></div></div>
+<div class="ks"><span><kbd>Win</kbd><kbd>Shift</kbd><kbd>D</kbd></span><p><b>Miss the old taskbar for a minute?</b> This shortcut switches between Nova Dock and the Windows taskbar from anywhere.</p></div></div></section>
+<section id="settings"><div class="w"><h2>Every setting in the app</h2><p style="margin-top:16px">Changes apply straight away. The value shown is how Nova Dock arrives.</p><div class="sets" id="sets"></div></div></section>
+<section id="install"><div class="w half"><div><h2>Install it in a minute</h2><ol class="steps"><li><b>Download the installer</b>One file, <code>NovaDock-Setup-1.1.1.exe</code>, about 63 MB. Everything it needs is inside.</li><li><b>Open it</b>Windows may say "Windows protected your PC" because the installer isn't code-signed yet. If you downloaded it from this page, choose More info, then Run anyway.</li><li><b>Follow the steps</b>It installs just for you, so no admin password is needed.</li><li><b>Choose Yes</b>Your pinned apps move to the dock and the Windows taskbar hides.</li></ol></div>
+<div class="faq"><h2 style="margin-bottom:4px">Good to know</h2><p><b>What do I need?</b>Windows 11, or Windows 10 version 2004 or newer, 64-bit.</p><p><b>Is it free?</b>Yes. Every feature is included.</p><p><b>Windows blocked it completely?</b>Smart App Control on some new PCs blocks apps that aren't code-signed, and Nova Dock isn't yet.</p><p><b>How do I update?</b>Download the new installer and run it. It replaces the old version and keeps your settings and notes.</p><p><b>How do I remove it?</b>Uninstall it from Windows Settings like any other app. It asks whether to delete your settings and notes too.</p></div>
+<div style="grid-column:1/-1"><h3 style="font-size:30px;margin-bottom:18px">New in version 1.1.1</h3><ul class="new half" style="gap:9px 72px"><li>Menus open out of the dock itself</li><li>Floating island is the new default shape</li><li>More space around every app</li><li>App logos lined up to the same size</li><li>Four new colours: Frost, Aurora, Sand and Ocean</li><li>Calm, Smooth and Lively motion</li><li>New Settings with live previews and search</li><li>A new logo</li></ul></div></div></section></div>
+
+<style>
+#get{background:linear-gradient(#fff,#FFE3B8 22%,#93DBFF 70%);overflow:hidden;text-align:center;padding:90px 0 min(48vw,520px)}#get .w{display:grid;justify-items:center;gap:22px;position:relative;z-index:3}#get h2{font-size:clamp(44px,7vw,84px);font-weight:800;max-width:10em}#get .hill{height:min(34vw,320px)}#get .sun{width:min(40vw,420px);right:50%;translate:50% 0;bottom:min(8vw,80px);transform:none}
+#get details{max-width:680px;font-size:16px}#get summary{cursor:pointer;min-height:44px;display:grid;place-items:center;text-decoration:underline}.sum{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
+footer{background:#fff;padding:44px 0 128px}footer .w{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;justify-content:space-between}footer img{width:92px;height:92px}.sp{display:flex;align-items:center;gap:16px}footer nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:600}footer a{display:inline-block;padding:10px 0}
+@media(max-width:820px){#get{padding-bottom:86vw}#get .hill{height:36vw}#get .sun{width:62vw}}
+</style>
+<section id="get"><div class="w"><h2>Good morning. Your taskbar can sleep in.</h2><p>Nova Dock 1.1.1. Free for Windows 10 and 11, 64-bit, about 63 MB.</p><a class="btn" href="/download">Download Nova Dock 1.1.1</a>
+<details><summary>Check that your download is genuine</summary><p>In PowerShell, run <code>Get-FileHash</code> on the file. The SHA-256 should be:</p><div class="sum"><code id="sha">cd5546117071aaa6746d17906edf1ea09546ed44997d6d97b5ea8a3590088898</code><button class="btn s" id="cp">Copy</button></div></details></div>
+<svg class="hill" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 130Q300 20 640 110T1440 60V300H0Z" fill="#B9ACFF"/></svg>
+<svg class="sun" viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="420" fill="url(#halo)"/><circle cx="300" cy="300" r="196" fill="url(#ball)"/><ellipse cx="234" cy="222" rx="60" ry="35" transform="rotate(-38 234 222)" fill="#fff" fill-opacity=".6"/></svg>
+<svg class="hill" style="z-index:2" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 210Q360 110 760 200T1440 180V300H0Z" fill="#7A66EE"/><path d="M0 268Q420 200 860 262T1440 250V300H0Z" fill="#fff"/></svg></section>
+<footer><div class="w"><div class="sp"><img src="/assets/pcwalkers.webp" alt="PCWALKERS astronaut logo" width="92" height="92"><div><b>Sponsored by PCWALKERS</b><br>Designed by Pavan Kumar Naraharisetti<br>© 2026 Pavan Kumar Naraharisetti</div></div><nav aria-label="Footer"><a href="https://nova-notch.vercel.app">Nova Notch</a><a href="https://github.com/PaVaN1063/nova-dock">GitHub</a><a href="https://pnaraharisetti.netlify.app/">Portfolio</a><a href="#top">Back to top</a></nav></div></footer>
+
+<script>
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],D=$('#dock'),L=$('#L'),R=$('#R'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const I={net:'M4 20v-4M9.3 20v-8M14.7 20V8M20 20V4',note:'M5 4h14v10l-5 6H5zM14 20v-6h5',vol:'M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10',up:'M6 14.5 12 9l6 5.5',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10.3 3h3.4l.5 2.7 2 1.2 2.6-1 1.7 3-2.1 1.7v2.8l2.1 1.7-1.7 3-2.6-1-2 1.2-.5 2.7h-3.4l-.5-2.7-2-1.2-2.6 1-1.7-3 2.1-1.7v-2.8L3.5 8.9l1.7-3 2.6 1 2-1.2z',wifi:'M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3 3 0 0 1 4 0',bt:'M7 8l10 8-5 4V4l5 4L7 16',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21',plus:'M12 5v14M5 12h14',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',stack:'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',pic:'M4 5h16v14H4zM8 15l3-3 5 5',fold:'M3.5 6h6l2 2.5h9V19h-17z',x:'M6 6l12 12M18 6 6 18',off:'M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0',cal:'M4 6h16v14H4zM4 10h16M8 3.5V7M16 3.5V7',bat:'M3 8h15v9H3zM21 11v3',mus:'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',zip:'M6 3h12v18H6zM12 3v4M12 9v2M12 13v3',pdf:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',small:'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',move:'M4 12h14M13 7l5 5-5 5',copy:'M9 9h11v11H9zM5 15H4V4h11v1',l:'M14 6l-6 6 6 6',r:'M10 6l6 6-6 6',play:'M8 5l11 7-11 7z',ok:'M5 13l4 4L19 7'};
+const i=(k,w=1.7)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`,u=n=>`<svg aria-hidden="true"><use href="#a-${n}"/></svg>`;
+const ring=(p,z=18)=>`<svg viewBox="0 0 18 18" style="width:${z}px;height:${z}px" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--sel)" stroke-width="2.4"/><circle cx="9" cy="9" r="7" fill="none" stroke="#30D158" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${p*.44} 60" transform="rotate(-90 9 9)"/></svg>`;
+const APPS=[['web','Browser',['Holiday ideas','Inbox (3)']],['files','Files',['Downloads']],['mail','Mail',['Inbox']],['photos','Photos',['Beach']],['code','Code',['nova-dock']]];
+const TH={black:['Black','#000'],graphite:['Graphite','#1C1C1F'],midnight:['Midnight','#0B1026'],plum:['Plum','#1A0F2E'],glass:['Glass','linear-gradient(#22222bd6,#14141ae8)'],water:['Water drop','linear-gradient(#04142B,#0B3D6E 60%,#1886C9)','#1886C9'],frost:['Frost','#F3F5FB',0,1],aurora:['Aurora','#0C0C16'],sand:['Sand','#F4EEE4',0,1],ocean:['Ocean','#071A24']};
+const AC={nova:['Nova','#8B7BFF','#3AD6FF'],ocean:['Ocean','#2F80ED','#56CCF2'],mint:['Mint','#11B98E','#5EF09A'],sunset:['Sunset','#FF6A3D','#FFC93C'],rose:['Rose','#FF5F9E','#B983FF'],mono:['Mono','#9A9AA3','#FFFFFF']};
+const s={shape:'island',size:34,pos:'c',th:'black',ac:'nova',mag:45,note:'Buy coffee\nCall Asha at 5',song:0,vol:62,bri:80,wifi:1,bt:0,mute:0,mon:0,app:0,file:['beach.jpg','img'],done:''};
+const SONGS=[['Paper Sky','Lumen Coast'],['Slow Orbit','Mira Vale'],['Tide Lines','The Harbour']];
+const now=()=>new Date(),tm=()=>now().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+
+/* ---------- panels: the same ones appear in the dock and in the page ---------- */
+const P={
+cal(){const d=now(),m=new Date(d.getFullYear(),d.getMonth()+s.mon,1),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),o=m.getDay();return `<div class="pg cal" style="width:100%"><div><strong class="tm">${tm()}</strong><br>${d.toLocaleDateString('en',{weekday:'long'})}<br><small>${d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</small></div><div class="cd"><div class="ln" style="padding:0 0 4px"><b>${m.toLocaleDateString('en',{month:'long'})}</b><span style="display:flex"><button data-a="mo:-1" aria-label="Previous month" style="padding:4px 8px">${i('l')}</button><button data-a="mo:1" aria-label="Next month" style="padding:4px 8px">${i('r')}</button></span></div><div class="mo">${'SMTWTFS'.split('').map(x=>`<i>${x}</i>`).join('')}${'<span></span>'.repeat(o)}${Array.from({length:n},(_,k)=>`<span${!s.mon&&k+1==d.getDate()?' class="td"':''}>${k+1}</span>`).join('')}</div></div></div>`},
+bat:()=>`<div class="pg"><div class="cd ln" style="min-height:70px">${ring(82,44)}<div><b style="font-size:14.5px">Charging</b><br><small>Full in about 25 minutes</small></div><b style="margin-left:auto;font-size:24px">82%</b></div><button class="ln">${i('bat')}Battery and power settings</button></div>`,
+quick:()=>`<div class="pg"><div class="qs">${[['wifi','Wi-Fi','wifi'],['bt','Bluetooth','bt'],['mute','Sound','vol'],['disp','Display','sun']].map(([k,t,g])=>`<button data-a="t:${k}" aria-pressed="${k=='mute'?!s.mute:!!s[k]}">${i(g)}${t}</button>`).join('')}</div><div class="cd">${[['vol','Volume'],['bri','Brightness']].map(([k,t])=>`<label class="rn">${t}<input type="range" data-v="${k}" value="${s[k]}"><output>${s[k]}</output></label>`).join('')}</div></div>`,
+notes:()=>`<div class="pg nt"><h4>Quick notes</h4><div class="cd"><textarea aria-label="Quick notes" data-n>${s.note.replace(/</g,'&lt;')}</textarea></div></div>`,
+net:()=>`<div class="pg"><div class="cd ln" style="min-height:60px"><div><b style="font-size:14.5px">Home Wi-Fi</b><br><small>Connected, internet access</small></div><small style="margin-left:auto;text-align:right">Down 84 Mbps<br>Up 32 Mbps</small></div><button class="ln">${i('wifi')}<span>Wi-Fi</span><span>On</span></button><button class="ln">${i('net')}Available networks</button><button class="ln">${i('copy')}Copy IP address</button></div>`,
+media(){const [a,b]=SONGS[s.song];return `<div class="pg"><div class="cd sg"><span class="art" style="filter:hue-rotate(${s.song*110}deg)"></span><div><b style="font-size:15px">${a}</b><br><small>${b}</small><div class="pr"><i style="width:${36+s.song*17}%"></i></div></div><div class="ct"><button class="tl" data-a="s:-1" aria-label="Previous song">${i('l',2.2)}</button><button class="tl gr" data-a="s:0" aria-label="Play or pause">${i('play')}</button><button class="tl" data-a="s:1" aria-label="Next song">${i('r',2.2)}</button></div></div></div>`},
+tray:()=>`<div class="pg"><h4>Hidden icons</h4><div class="ty">${['#5CC8FF','#FF8A5C','#5FE0B5','#FFD75C','#A08BFF','#FF7A9C','#F5F5F7','#30D158'].map(c=>`<span><i style="background:${c}"></i></span>`).join('')}</div></div>`,
+app(){const [k,n,w]=APPS[s.app];return `<div class="pg am"><div class="cd"><div class="hd">${u(k)}<div><b>${n}</b><small>${w.length} window${w.length>1?'s':''}, ${180+s.app*46} MB</small></div></div>${w.map(x=>`<div class="ln" style="background:var(--card)"><span>${x}</span><span>${i('x')}</span></div>`).join('')}</div><div>${[['plus','New window'],['pin','Unpin'],['stack','New stack'],['pic','Change icon'],['fold','App location'],['x','Close window']].map(([g,t])=>`<button class="ln" data-a="close">${i(g)}${t}</button>`).join('')}<button class="ln red" data-a="close">${i('off')}End task</button></div></div>`},
+drop(){const [f,k]=s.file,a=[['zip','Zip'],['move','Move to'],['copy','Copy path'],['pin','Pin to dock']];if(k=='img')a.unshift(['pdf','To PDF'],['small','Compress']);return `<div class="pg"><div class="hd" style="min-height:34px"><div><b>${f}</b><small>${s.done||(k=='img'?'Picture, 4.2 MB':k=='dir'?'Folder, 18 items':'Document, 240 KB')}</small></div>${s.done?`<span style="margin-left:auto;color:#30D158;width:22px">${i('ok',2.4)}</span>`:''}</div><div class="ac">${a.map(([g,t])=>`<button data-a="d:${t}">${i(g)}${t}</button>`).join('')}</div></div>`}
+};
+const W={cal:430,bat:360,quick:400,notes:360,net:380,media:400,tray:360,app:470,drop:420};
+const draw=()=>{if(open)put(open,1);$$('.up').forEach(e=>{e.innerHTML=P[e.dataset.p]()+`<div class="br" aria-hidden="true">${['web','files','mail','photos','code'].map(u).join('')}</div>`})};
+
+/* ---------- the dock ---------- */
+let open='',rest=0,over=0;
+$('#apps').innerHTML=APPS.map(([k,n],x)=>`<button class="app${x<3?' run':''}${x?'':' act'}" data-app="${x}" aria-label="${n}" title="${n}">${u(k)}</button>`).join('');
+$('#side').innerHTML=`<div id="tools">${[['media','mus','Music'],['net','net','Network'],['notes','note','Quick notes'],['quick','vol','Quick settings'],['tray','up','Hidden icons']].map(([o,g,t])=>`<button class="tl" data-o="${o}" aria-label="${t}" title="${t}">${i(g)}</button>`).join('')}</div><button class="tl" data-o="bat" aria-label="Battery, 82%" title="Battery 82%">${ring(82)}</button><button class="tl tm" data-o="cal" aria-label="Clock and calendar">${tm()}</button><button class="tl gear" data-set aria-label="Dock settings" title="Settings">${i('gear',1.5)}</button>`;
+function put(k,same){const el=k=='app'||k=='drop'?L:R,ot=el==L?R:L,pan=$('.pan',el),box=pan.firstElementChild,w=Math.min(W[k],innerWidth-20);
+  size(ot,0,0);ot.classList.remove('open');
+  if(!(same&&k=='notes'&&document.activeElement?.dataset.n!=null))box.innerHTML=P[k]();
+  box.style.width=w+'px';el.classList.add('open');size(el,w,box.offsetHeight);
+  if(!same&&!calm)box.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
+  $$('[data-o]',D).forEach(b=>b.classList.toggle('on',b.dataset.o==k));place()}
+function size(el,w,h){const p=$('.pan',el);p.style.width=w+'px';p.style.height=h+'px'}
+function show(k){if(open==k)return hide();open=k;sy=scrollY;wake();put(k);if(k=='notes')setTimeout(()=>$('textarea',R)?.focus({preventScroll:true}),350)}
+function hide(){open='';[L,R].forEach(e=>{size(e,0,0);e.classList.remove('open')});$$('[data-o].on',D).forEach(b=>b.classList.remove('on'));swell();place();nap()}
+function wake(){clearTimeout(rest);D.classList.remove('rest')}
+function nap(){clearTimeout(rest);rest=setTimeout(()=>{if(!open&&!over&&!D.contains(document.activeElement))D.classList.add('rest')},2200)}
+/* where the apps sit; an open panel never leaves the screen */
+function place(){const v=innerWidth,small=v<1000,m=v<700?10:24,p=small?'l':s.pos,w=open&&L.classList.contains('open')?Math.min(W[open],v-20):0,row=$('#apps').scrollWidth,wide=Math.max(w,row);let x=p=='f'&&!small?s.px*v-wide/2:p=='l'?m:p=='c'?v/2-wide/2:v-m-R.offsetWidth-16-wide;
+  if(p=='r'&&w)x=Math.min(x,v-m-wide);if(p=='f'&&!w)x=Math.min(x,v-m-R.offsetWidth-16-wide);x=Math.max(10,Math.min(x,v-wide-10));L.style.setProperty('--x',x+'px');L.style.setProperty('--tx','0px')}
+function swell(x){$$('.app').forEach(a=>{let g=1;if(x!=null&&!open&&s.mag){const r=a.getBoundingClientRect(),d=Math.abs(x-r.left-r.width/2)/150;if(d<1)g=1+Math.cos(d*Math.PI/2)**2*s.mag/100}a.style.setProperty('--s',g)})}
+D.addEventListener('pointerenter',()=>{over=1;wake()},true);D.addEventListener('pointerleave',e=>{if(!D.contains(e.relatedTarget)){over=0;swell();nap()}},true);
+$('#apps').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&!drag)swell(e.clientX)});
+D.addEventListener('focusin',wake);D.addEventListener('focusout',nap);
+D.addEventListener('contextmenu',e=>{e.preventDefault();const a=e.target.closest('.app');if(a){s.app=+a.dataset.app;if(open=='app')put('app');else show('app')}});
+/* pull the dock along the bottom; it lands where you let go */
+let drag=null,moved=0;
+L.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.pan'))return;moved=0;drag={x:e.clientX,y:e.clientY,on:0,id:e.pointerId}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on&&Math.hypot(dx,dy)<9)return;if(!drag.on){drag.on=moved=1;if(open)hide();swell();L.style.transition='none'}L.style.setProperty('--dx',dx+'px');L.style.setProperty('--dy',Math.min(0,dy)+'px')});
+const land=()=>{if(!drag)return;if(drag.on){const r=L.getBoundingClientRect(),c=(r.left+r.width/2)/innerWidth;L.style.transition='';s.pos=innerWidth<1000?'l':'f';s.px=c;L.style.setProperty('--dx','0px');L.style.setProperty('--dy','0px');place();segs()}drag=null};addEventListener('pointerup',land);addEventListener('pointercancel',land);
+
+document.addEventListener('click',e=>{
+  if(moved){moved=0;return}
+  const t=e.target,q=t.closest('[data-o]'),a=t.closest('.app'),c=t.closest('[data-a]');
+  if(q){show(q.dataset.o);return}
+  if(a){if(open)hide();s.app=+a.dataset.app;$$('.app').forEach(x=>x.classList.remove('act'));a.classList.remove('hop');void a.offsetWidth;a.classList.add('hop','run','act');return}
+  if(t.closest('[data-set]')){hide();$('#yours').scrollIntoView();return}
+  if(c){const [k,v]=c.dataset.a.split(':');if(k=='mo')s.mon+=+v;else if(k=='t')s[v]=+!s[v];else if(k=='s')s.song=(s.song+ +v+3)%3;else if(k=='d')s.done={Zip:'Zipped next to the original','To PDF':'Saved as beach.pdf',Compress:'4.2 MB down to 0.9 MB','Move to':'Pick any folder','Copy path':'Path copied','Pin to dock':'Pinned'}[v];else if(k=='close'&&D.contains(c))return hide();draw();return}
+  if(open&&!D.contains(t)&&!t.closest('#fl'))hide()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&open)hide()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.v){s[t.dataset.v]=+t.value;$$(`[data-v=${t.dataset.v}]`).forEach(x=>{x.value=t.value;x.nextElementSibling.value=t.value})}if(t.dataset.n!=null)s.note=t.value});
+
+/* files you can drop */
+$$('#fl button').forEach(b=>{let d=null,skip=0;const fall=()=>{s.file=[b.dataset.f,b.dataset.k];s.done='';open='';show('drop');draw()};
+  b.addEventListener('pointerdown',e=>{if(e.button)return;d={x:e.clientX,y:e.clientY,on:0};b.setPointerCapture(e.pointerId)});
+  b.addEventListener('pointermove',e=>{if(!d)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(!d.on&&Math.hypot(x,y)<6)return;d.on=1;wake();b.classList.add('dr');b.style.translate=x+'px '+y+'px';L.classList.toggle('glow',e.clientY>innerHeight-120)});
+  const end=e=>{if(!d)return;const hit=d.on&&e.clientY>innerHeight-120;skip=d.on;d=null;L.classList.remove('glow');b.classList.remove('dr');if(hit){b.style.translate='';fall()}else if(b.style.translate){const f=b.style.translate;b.style.translate='';b.animate([{translate:f},{translate:'0 0'}],{duration:300,easing:'cubic-bezier(.3,1.3,.5,1)'})}};
+  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('click',e=>{e.stopPropagation();if(skip){skip=0;return}fall()})});
+
+/* ---------- page pieces ---------- */
+$('#go').innerHTML=[['cal','cal','Calendar','Click the clock'],['quick','vol','Quick settings','Sound, light, Wi-Fi'],['media','mus','Music','Whatever is playing'],['notes','note','Quick notes','Type right there'],['net','net','Network','Speed and signal'],['bat','bat','Battery','Time left to full'],['tray','up','Hidden icons','The old tray, tidied'],['app','stack','App menu','Or right-click an app']].map(([o,g,t,d])=>`<button data-o="${o}">${i(g)}<span><b>${t}</b><span>${d}</span></span></button>`).join('');
+$('#big').innerHTML=[...APPS,APPS[0],APPS[2]].slice(0,7).map(a=>u(a[0])).join('');
+const B=$('#big'),wave=x=>$$('svg',B).forEach(e=>{const r=e.getBoundingClientRect(),d=Math.abs(x-r.left-r.width/2)/(innerWidth*.2);e.style.setProperty('--s',d<1?1+Math.cos(d*Math.PI/2)**2*s.mag/100*1.5:1)});
+B.addEventListener('pointermove',e=>wave(e.clientX));const mid=()=>{const r=B.getBoundingClientRect();wave(r.left+r.width/2)};B.addEventListener('pointerleave',mid);
+$('#mag').oninput=e=>{s.mag=+e.target.value;$('#mago').value=s.mag?s.mag+'%':'Off';mid()};
+const pic=k=>{const f='url(#ball)';return `<svg viewBox="0 0 320 170" aria-hidden="true"><rect width="320" height="170" fill="#2A1768"/><circle cx="235" cy="70" r="34" fill="${f}" opacity=".9"/><path d="M0 120Q90 70 180 118T320 100V170H0Z" fill="#6A2F7E"/>${k=='bar'?'<rect y="142" width="320" height="28"/>':k=='notch'?'<path d="M62 170V152q0-14 14-14h110q14 0 14 14v18ZM232 170v-18q0-14 14-14h44q14 0 14 14v18Z"/>':'<rect x="62" y="130" width="138" height="30" rx="13"/><rect x="232" y="130" width="72" height="30" rx="13"/>'}${[0,1,2,3].map(n=>`<rect x="${(k=='bar'?96:84)+n*26}" y="${k=='bar'?149:k=='notch'?147:138}" width="15" height="15" rx="4.5" fill="${['#FF8A5C','#FFD75C','#5FE0B5','#5CC8FF'][n]}"/>`).join('')}</svg>`};
+const list=(el,o,k,f)=>{$(el).innerHTML=o.map(([v,h])=>`<button data-x="${v}" aria-pressed="${s[k]==v}">${h}</button>`).join('');$(el).onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;s[k]=k=='size'?+b.dataset.x:b.dataset.x;$$('[data-x]',$(el)).forEach(x=>x.setAttribute('aria-pressed',x==b));wake();look();if(f)f();nap()}};
+list('#shp',[['island',pic('island')+'Floating island'],['notch',pic('notch')+'Notch'],['bar',pic('bar')+'Full bar']],'shape');
+list('#bgs',Object.entries(TH).map(([k,[n,c]])=>[k,`<i style="background:${c}"></i>${n}`]),'th');
+list('#acc',Object.entries(AC).map(([k,[n,a,b]])=>[k,`<i style="background:linear-gradient(135deg,${a},${b})"></i>${n}`]),'ac');
+list('#siz',[[28,'Small'],[34,'Medium'],[42,'Large']],'size');
+const segs=()=>list('#pos',[['l','Left'],['c','Centre'],['r','Right']],'pos');segs();
+$('#opa').oninput=e=>{D.style.setProperty('--op',e.target.value/100);$('#opo').value=e.target.value+'%';wake();nap()};
+function look(){const t=TH[s.th],a=AC[s.ac],lt=t[3],st=(k,v)=>D.style.setProperty(k,v);D.className='dt '+(s.shape=='island'?'':s.shape)+(lt?' lt':'');
+  st('--bg',t[1]);st('--ear',t[2]||(s.th=='glass'?'#14141ae8':t[1]));st('--fg',lt?'#1C1C1E':'#F5F5F7');st('--dim',lt?'#50505B':s.th=='water'?'#C4DDF0':'#A5A5AF');st('--card',lt?'#ffffffcc':'#ffffff17');st('--sel',lt?'#1b11471f':'#ffffff33');st('--line',lt?'#1b11471c':'#ffffff1f');st('--a',a[1]);st('--b',a[2]);L.style.setProperty('--i',s.size+'px');requestAnimationFrame(place);if(open)put(open,1)}
+const SET=[['General','#8B7BFF',[['Replace the taskbar','You choose'],['Start with Windows','Off'],['Hide in full screen','On'],['Import taskbar apps','On first use'],['Restore last session','One click']]],['Appearance','#FF9270',[['Shape','Floating island'],['Icon size','Medium'],['Position','Centre'],['Dock colour','Black, 10 to pick from'],['Accent colour','Nova, 6 to pick from'],['Opacity','100%, down to 40%']]],['App icons','#FFB547',[['Line up logos','On'],['Look','Original or Mono'],['Change an icon','Any picture'],['Unread badges','On']]],['Motion','#5FE3A1',[['Style','Smooth'],['Icon growth','45%, 0 to 80%'],['Shrink when not in use','After 2 s, 1 to 6 s'],['Window previews','On'],['Sound effects','On']]],['Tools','#4FB8FF',[['Media','On'],['Network','On'],['Quick notes','On'],['Quick settings','On'],['Clipboard history','On'],['Screen capture','On'],['Hidden icons','On'],['System monitor','Off']]],['Files and notes','#B9ACFF',[['File actions','On'],['Pictures to PDF','On'],['Compress pictures','On'],['Save to','Next to the original'],['Clipboard keeps','20 texts, 5 to 50'],['Skip passwords','On']]],['Battery and clock','#30C158',[['Show percentage','Off'],['Low battery colour','On, at 20%'],['Show the clock','On'],['24-hour time','On'],['Show seconds','Off']]]];
+$('#sets').innerHTML=SET.map(([t,c,r])=>`<div style="--c:${c}"><h3>${t}</h3><dl>${r.map(([a,b])=>`<div class="rw"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`).join('');
+$('#cp').onclick=async e=>{try{await navigator.clipboard.writeText($('#sha').textContent);e.target.textContent='Copied'}catch{getSelection().selectAllChildren($('#sha'))}};
+setInterval(()=>$$('.tm').forEach(e=>e.textContent=tm()),5000);
+addEventListener('scroll',()=>{if(!calm)$('#top').style.setProperty('--p',Math.min(1,scrollY/700))},{passive:true});
+addEventListener('resize',()=>{place();mid()});
+let sy=0;addEventListener('scroll',()=>{if(!open)sy=scrollY;else if(innerWidth<700&&Math.abs(scrollY-sy)>260&&!D.contains(document.activeElement))hide()},{passive:true});
+look();draw();mid();if(!calm)requestAnimationFrame(()=>setTimeout(()=>{if(!open&&scrollY<200)nap()},1500));
+</script></body></html>

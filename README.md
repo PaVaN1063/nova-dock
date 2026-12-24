@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  <a href="https://nova-dock.vercel.app"><b>nova-dock.vercel.app</b></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/version-1.1.1-7b3fe4?style=flat-square" alt="Version 1.1.1">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/size-~63%20MB-555?style=flat-square" alt="Installer size about 63 MB">
